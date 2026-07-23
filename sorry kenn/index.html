@@ -249,33 +249,6 @@
             border-color: #fff;
         }
 
-        /* Audio Player Controls */
-        .music-control {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            z-index: 10;
-            background: rgba(20, 22, 28, 0.6);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: #aaa;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-            transition: all 0.3s ease;
-            font-size: 1.2rem;
-        }
-
-        .music-control:hover {
-            color: #fff;
-            border-color: rgba(255,255,255,0.4);
-            transform: scale(1.1);
-        }
-
         .scroll-indicator {
             position: absolute;
             bottom: 10vh;
@@ -337,7 +310,6 @@
             .hero h1 { font-size: 2rem; }
             .her-words { font-size: 1.1rem; }
             .my-words { font-size: 1rem; }
-            .music-control { bottom: 20px; right: 20px; width: 45px; height: 45px; }
         }
     </style>
 </head>
@@ -348,11 +320,6 @@
         <source src="ssstik.io_1784817116400.mp3" type="audio/mpeg">
         Your browser does not support the audio element.
     </audio>
-
-    <!-- Music Toggle Button -->
-    <div class="music-control" id="music-btn" title="Play/Pause Music">
-        ▶
-    </div>
 
     <canvas id="canvas-bg"></canvas>
     <div class="ambient-glow"></div>
@@ -388,13 +355,11 @@
                 <p class="feedback-prompt">In the silence, I often wonder... perhaps there is a flaw within me, or a reason that makes you hesitate to stay. I hope, one day, you find the courage to tell me. Not to break me, but as a lesson, so I can reflect and become a better man for you.</p>
                 
                 <!-- GANTI EMAILKAMU@GMAIL.COM DENGAN EMAIL ASLIMU -->
-                <form class="feedback-form" action="https://formsubmit.co/inihilanbro@gmail.com" method="POST">
+                <form class="feedback-form" action="https://formsubmit.co/EMAILKAMU@GMAIL.COM" method="POST">
                     <!-- Config untuk FormSubmit -->
                     <input type="hidden" name="_subject" value="Pesan dari Kenny (Website)">
                     <input type="hidden" name="_captcha" value="false">
-                    <!-- Template jika ingin redirect ke halaman awal setelah kirim (opsional, hapus comment jika dipakai) -->
-                    <!-- <input type="hidden" name="_next" value="URL_WEBSITE_KAMU_DISINI"> -->
-
+                    
                     <textarea name="message" placeholder="Tell me honestly..." required></textarea>
                     <button type="submit">Send your thoughts</button>
                 </form>
@@ -404,17 +369,15 @@
     </div>
 
     <script>
-        // Canvas Particle Setup (Cinematic falling embers/tears)
+        // Canvas Particle Setup
         const canvas = document.getElementById('canvas-bg');
         const ctx = canvas.getContext('2d');
-        
         let width, height, particles;
 
         function initCanvas() {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
             particles = [];
-            
             for (let i = 0; i < 150; i++) {
                 particles.push({
                     x: Math.random() * width,
@@ -429,18 +392,13 @@
         function drawParticles() {
             ctx.clearRect(0, 0, width, height);
             ctx.fillStyle = '#ffffff';
-            
             particles.forEach(p => {
                 ctx.globalAlpha = p.opacity;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                 ctx.fill();
-                
                 p.y += p.speedY;
-                if (p.y > height) {
-                    p.y = 0;
-                    p.x = Math.random() * width;
-                }
+                if (p.y > height) { p.y = 0; p.x = Math.random() * width; }
             });
             requestAnimationFrame(drawParticles);
         }
@@ -449,33 +407,74 @@
         initCanvas();
         drawParticles();
 
-        // Scroll Reveal Animation
+        // Music Logic (Always On, No Toggle Button)
+        const bgMusic = document.getElementById('bg-music');
+        let isPlaying = false;
+        let hasFadedIn = false;
+
+        function fadeInMusic() {
+            if (hasFadedIn) return; 
+            bgMusic.volume = 0;
+            let vol = 0;
+            
+            const fadeInterval = setInterval(() => {
+                if (vol < 1.0) {
+                    vol += 0.05;
+                    if (vol > 1.0) vol = 1.0;
+                    bgMusic.volume = vol;
+                } else {
+                    clearInterval(fadeInterval);
+                    hasFadedIn = true;
+                }
+            }, 250); 
+        }
+
+        // Scroll Reveal Animation & Autoplay Logic
         const letter = document.getElementById('letter');
         
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     entry.target.classList.add('visible');
+                    
+                    if (!isPlaying) {
+                        bgMusic.volume = 0; 
+                        let playPromise = bgMusic.play();
+                        
+                        if (playPromise !== undefined) {
+                            playPromise.then(_ => {
+                                isPlaying = true;
+                                fadeInMusic();
+                            }).catch(error => {
+                                console.log("Autoplay prevented. User must interact first.");
+                            });
+                        }
+                    }
                 }
             });
         }, { threshold: 0.2 });
 
         observer.observe(letter);
-
-        // Music Controls
-        const musicBtn = document.getElementById('music-btn');
-        const bgMusic = document.getElementById('bg-music');
-        let isPlaying = false;
-
-        musicBtn.addEventListener('click', () => {
-            if (isPlaying) {
-                bgMusic.pause();
-                musicBtn.innerHTML = '▶';
-            } else {
-                bgMusic.play();
-                musicBtn.innerHTML = '⏸';
+        
+        // Fallback: If autoplay was blocked on scroll, play and fade-in on ANY interaction
+        document.body.addEventListener('click', () => {
+            if (!isPlaying) {
+                bgMusic.volume = 0;
+                bgMusic.play().then(() => {
+                    isPlaying = true;
+                    fadeInMusic();
+                }).catch(e => {});
             }
-            isPlaying = !isPlaying;
+        });
+
+        document.body.addEventListener('touchstart', () => {
+            if (!isPlaying) {
+                bgMusic.volume = 0;
+                bgMusic.play().then(() => {
+                    isPlaying = true;
+                    fadeInMusic();
+                }).catch(e => {});
+            }
         });
     </script>
 </body>
