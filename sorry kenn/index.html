@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Raleway:wght@200;300;400&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #030305;
+            font-family: 'Raleway', sans-serif;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Canvas Background */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Ambient Glow */
+        .ambient-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80vw;
+            height: 80vh;
+            background: radial-gradient(circle, rgba(40,45,65,0.15) 0%, rgba(3,3,5,0) 70%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Content Wrapper */
+        .wrapper {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10vh 20px;
+            min-height: 100vh;
+        }
+
+        /* Cinematic Intro */
+        .hero {
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeInSlow 4s ease-in-out forwards;
+        }
+
+        .hero h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3rem;
+            letter-spacing: 8px;
+            color: #ffffff;
+            text-shadow: 0 0 30px rgba(255,255,255,0.3);
+            margin-bottom: 20px;
+            font-weight: 400;
+        }
+
+        .hero p {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: #888;
+            letter-spacing: 2px;
+        }
+
+        /* The Glass Letter */
+        .letter-container {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(20, 22, 28, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 60px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.02);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            margin-bottom: 10vh;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .letter-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Quote Section (Her Words) */
+        .her-words {
+            position: relative;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            line-height: 2;
+            color: #a8a8a8;
+            margin-bottom: 50px;
+            padding-left: 30px;
+            border-left: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .her-words::before {
+            content: "“";
+            position: absolute;
+            top: -20px;
+            left: -15px;
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.08);
+            font-family: 'Cinzel', serif;
+        }
+
+        .her-words p { margin-bottom: 20px; }
+        
+        .signature {
+            text-align: right;
+            font-family: 'Raleway', sans-serif;
+            font-weight: 300;
+            font-size: 0.9rem;
+            letter-spacing: 4px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        /* Divider */
+        .glow-divider {
+            height: 1px;
+            width: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            margin: 60px 0;
+            position: relative;
+        }
+
+        .glow-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px 5px rgba(255,255,255,0.2);
+        }
+
+        /* His Words (Your Reflection) */
+        .my-words {
+            font-family: 'Raleway', sans-serif;
+            font-size: 1.1rem;
+            line-height: 2.2;
+            font-weight: 200;
+            color: #dcdcdc;
+            text-align: justify;
+        }
+
+        .my-words p { margin-bottom: 25px; }
+
+        .my-words .highlight {
+            color: #ffffff;
+            font-weight: 400;
+            text-shadow: 0 0 15px rgba(255,255,255,0.4);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            padding: 2px 10px;
+            border-radius: 4px;
+        }
+
+        /* Feedback Form Section */
+        .feedback-section {
+            margin-top: 50px;
+            padding-top: 40px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .feedback-prompt {
+            font-style: italic;
+            color: #b0b0b0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .feedback-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .feedback-form textarea {
+            width: 100%;
+            min-height: 120px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            color: #fff;
+            font-family: 'Raleway', sans-serif;
+            font-size: 1rem;
+            resize: vertical;
+            outline: none;
+            transition: border 0.3s ease;
+        }
+
+        .feedback-form textarea:focus {
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .feedback-form button {
+            align-self: flex-end;
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 30px;
+            border-radius: 20px;
+            font-family: 'Raleway', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .feedback-form button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fff;
+        }
+
+        /* Audio Player Controls */
+        .music-control {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 10;
+            background: rgba(20, 22, 28, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #aaa;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .music-control:hover {
+            color: #fff;
+            border-color: rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 10vh;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.5;
+            animation: bounceSlow 2s infinite;
+        }
+        
+        .scroll-indicator span {
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .mouse {
+            width: 24px;
+            height: 36px;
+            border: 1px solid #fff;
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .mouse::before {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 6px;
+            background: #fff;
+            border-radius: 2px;
+            animation: scrollWheel 2s infinite;
+        }
+
+        /* Keyframes */
+        @keyframes fadeInSlow {
+            0% { opacity: 0; filter: blur(10px); }
+            100% { opacity: 1; filter: blur(0); }
+        }
+
+        @keyframes bounceSlow {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, 10px); }
+        }
+
+        @keyframes scrollWheel {
+            0% { top: 6px; opacity: 1; }
+            100% { top: 18px; opacity: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .letter-container { padding: 40px 25px; }
+            .hero h1 { font-size: 2rem; }
+            .her-words { font-size: 1.1rem; }
+            .my-words { font-size: 1rem; }
+            .music-control { bottom: 20px; right: 20px; width: 45px; height: 45px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Element (GANTI URL LAGU DI BAWAH INI) -->
+    <audio id="bg-music" loop>
+        <source src="ssstik.io_1784817116400.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <!-- Music Toggle Button -->
+    <div class="music-control" id="music-btn" title="Play/Pause Music">
+        ▶
+    </div>
+
+    <canvas id="canvas-bg"></canvas>
+    <div class="ambient-glow"></div>
+
+    <div class="wrapper">
+        <div class="hero">
+            <h1>UNTIL THEN</h1>
+            <p>an unspoken reply</p>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span>Scroll Down</span>
+            <div class="mouse"></div>
+        </div>
+
+        <div class="letter-container" id="letter">
+            <div class="her-words">
+                <p>"After I thought I knew we both cared about each other, I honestly don't think I am ready to take this to a relationship level right now. I think we should just keep it friendly for now, no feelings involved, because we've only been chatting for four days and haven't gone too far.</p>
+                <p>It's not that I can't be with you, Hil. But my feelings are still confused, I'm afraid that you will take me further away. I'm confused about my own feelings. Before you, someone else approached me, and I was honest with him too that I am still confused about my own heart. I can't force my feelings, Hil. I am really confused.</p>
+                <p>I like you. I like the way you treat me. But honestly, for now, I just want us to be friends before this goes any further. I'm sorry, my bad. But I really love you, I said I love you, I miss you... the point is what I said to you is really true. I hate my own feelings hunny, I'm sorry, I am wrong."</p>
+                <div class="signature">Kenny</div>
+            </div>
+
+            <div class="glow-divider"></div>
+
+            <div class="my-words">
+                <p>Though our time felt terribly brief, the affection I hold for you has grown into something immense. I yearn for you completely. Yet, I know I cannot force the hands of fate, nor do I have the right to claim a heart that is still wandering and unsure.</p>
+                <p>Regardless of how this story concludes, <span class="highlight">I will always be here, waiting for you, loving you.</span></p>
+            </div>
+
+            <!-- Formulir Balasan Kenny -->
+            <div class="feedback-section">
+                <p class="feedback-prompt">In the silence, I often wonder... perhaps there is a flaw within me, or a reason that makes you hesitate to stay. I hope, one day, you find the courage to tell me. Not to break me, but as a lesson, so I can reflect and become a better man for you.</p>
+                
+                <!-- GANTI EMAILKAMU@GMAIL.COM DENGAN EMAIL ASLIMU -->
+                <form class="feedback-form" action="https://formsubmit.co/inihilanbro@gmail.com" method="POST">
+                    <!-- Config untuk FormSubmit -->
+                    <input type="hidden" name="_subject" value="Pesan dari Kenny (Website)">
+                    <input type="hidden" name="_captcha" value="false">
+                    <!-- Template jika ingin redirect ke halaman awal setelah kirim (opsional, hapus comment jika dipakai) -->
+                    <!-- <input type="hidden" name="_next" value="URL_WEBSITE_KAMU_DISINI"> -->
+
+                    <textarea name="message" placeholder="Tell me honestly..." required></textarea>
+                    <button type="submit">Send your thoughts</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Canvas Particle Setup (Cinematic falling embers/tears)
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height, particles;
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            particles = [];
+            
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2 + 0.1,
+                    speedY: Math.random() * 0.5 + 0.1,
+                    opacity: Math.random() * 0.5 + 0.1
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = '#ffffff';
+            
+            particles.forEach(p => {
+                ctx.globalAlpha = p.opacity;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                p.y += p.speedY;
+                if (p.y > height) {
+                    p.y = 0;
+                    p.x = Math.random() * width;
+                }
+            });
+            requestAnimationFrame(drawParticles);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        drawParticles();
+
+        // Scroll Reveal Animation
+        const letter = document.getElementById('letter');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.2 });
+
+        observer.observe(letter);
+
+        // Music Controls
+        const musicBtn = document.getElementById('music-btn');
+        const bgMusic = document.getElementById('bg-music');
+        let isPlaying = false;
+
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicBtn.innerHTML = '▶';
+            } else {
+                bgMusic.play();
+                musicBtn.innerHTML = '⏸';
+            }
+            isPlaying = !isPlaying;
+        });
+    </script>
+</body>
+</html>
